@@ -58,7 +58,8 @@ class SimpleHttpServerTest {
         log.debug("response:{}",response.body());
 
         //TODO#100 - response.statusCode() == 200 검증 합니다.
-
+        // 서버가 "HTTP/1.0 200 OK"로 응답했는지 확인합니다.
+        Assertions.assertEquals(200, response.statusCode());
     }
 
     @Test
@@ -72,8 +73,10 @@ class SimpleHttpServerTest {
         HttpResponse<String> response = httpClient.send(request,HttpResponse.BodyHandlers.ofString());
 
         //TODO#101 - response.body() 'hello' or 'java' 문자열이 포함되었는지 검증 합니다.
+        // assertAll은 하나가 실패해도 나머지 검증을 모두 실행한 뒤 결과를 한꺼번에 보고합니다.
         Assertions.assertAll(
-
+                ()->Assertions.assertTrue(response.body().contains("hello")),
+                ()->Assertions.assertTrue(response.body().contains("java"))
         );
     }
 
@@ -91,16 +94,27 @@ class SimpleHttpServerTest {
         log.debug("contentType:{}",actual);
 
         //TODO#102 contentType이 'text/html' 검증 합니다.
-
-
+        // header 값은 "text/html; charset=utf-8" 형태이므로 contains로 media type 부분만 확인합니다.
+        Assertions.assertTrue(actual.contains("text/html"));
     }
 
     @Test
     @DisplayName("charset utf-8")
     void request4() throws URISyntaxException, IOException, InterruptedException {
         //TODO#103 contentType header의 charset=utf-8 인지 검증 합니다.
+        // request3과 같은 방식으로 Content-Type header를 가져온 뒤 charset 부분을 확인합니다.
+        HttpClient httpClient = HttpClient.newHttpClient();
+        HttpRequest request = HttpRequest.newBuilder()
+                .uri(new URI(String.format("http://localhost:%d",TEST_PORT)))
+                .build();
 
+        HttpResponse<String> response = httpClient.send(request,HttpResponse.BodyHandlers.ofString());
+        Optional<String> contentTypeOptional = response.headers().firstValue("Content-Type");
+        // 대소문자 차이(UTF-8 / utf-8)를 없애기 위해 소문자로 변환 후 비교합니다.
+        String actual = contentTypeOptional.get().toLowerCase();
+        log.debug("contentType:{}",actual);
 
+        Assertions.assertTrue(actual.contains("charset=utf-8"));
     }
 
 
@@ -108,7 +122,21 @@ class SimpleHttpServerTest {
     @DisplayName("Content-Length")
     void request5() throws URISyntaxException, IOException, InterruptedException {
         //TODO#104 content-Length 값이 존재하는지 검증 합니다.
+        HttpClient httpClient = HttpClient.newHttpClient();
+        HttpRequest request = HttpRequest.newBuilder()
+                .uri(new URI(String.format("http://localhost:%d",TEST_PORT)))
+                .build();
 
+        HttpResponse<String> response = httpClient.send(request,HttpResponse.BodyHandlers.ofString());
+        // header 이름은 대소문자를 구분하지 않으므로 "Content-Length"로 조회하면 됩니다.
+        Optional<String> contentLengthOptional = response.headers().firstValue("Content-Length");
+        log.debug("contentLength:{}",contentLengthOptional.orElse(null));
+
+        // 값이 존재하고, 0보다 큰 숫자인지 확인합니다.
+        Assertions.assertAll(
+                ()->Assertions.assertTrue(contentLengthOptional.isPresent()),
+                ()->Assertions.assertTrue(Long.parseLong(contentLengthOptional.get().trim()) > 0)
+        );
     }
 
     @AfterAll
