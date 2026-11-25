@@ -75,7 +75,7 @@ public class HttpRequestHandler implements Runnable {
             responseHeader.append("HTTP/1.0 200 OK").append(CRLF);
             responseHeader.append("Server: HTTP server/0.1").append(CRLF);
             responseHeader.append("Content-type: text/html; charset=UTF-8").append(CRLF);
-            responseHeader.append("Connection: Closed").append(CRLF);
+            responseHeader.append("Connection: close").append(CRLF); // HTTP 규격 값은 "close" ("Closed"는 규격에 없는 값)
             responseHeader.append("Content-Length:").append(responseBody.toString().getBytes("UTF-8").length).append(CRLF);
             responseHeader.append(CRLF);
 
